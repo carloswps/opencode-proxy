@@ -1,0 +1,20 @@
+{
+  "name": "opencode-local-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A personal Cloudflare Workers gateway foundation for OpenCode Go models.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.2",
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "typescript": "^7.0.2",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.170.0"
+  }
+}
