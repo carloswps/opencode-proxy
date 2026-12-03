@@ -1,6 +1,6 @@
 # OpenCode Go Gateway
 
-Fundação de um gateway HTTP pessoal, implementado em TypeScript e executado exclusivamente no Cloudflare Workers. Esta etapa inclui somente `GET /health` e respostas JSON `404`; não inclui autenticação, integração com OpenCode Go, roteamento de modelos ou protocolos de LLM.
+Gateway HTTP pessoal, implementado em TypeScript e executado exclusivamente no Cloudflare Workers. `GET /health` permanece público; outras rotas exigem autenticação `Authorization: Bearer <PROXY_API_KEY>`. Ainda não há integração com OpenCode Go, roteamento de modelos ou protocolos de LLM.
 
 ## Tecnologias
 
@@ -50,19 +50,23 @@ Os testes rodam localmente no runtime compatível com Cloudflare Workers, sem de
 ```text
 src/
 ├── index.ts                                  # Entrada do Worker
-├── infrastructure/configuration/env.ts       # Tipagem dos bindings futuros
-└── presentation/routes/
-    ├── health.ts                             # Resposta do endpoint de saúde
-    └── router.ts                             # Despacho HTTP e fallback 404
+├── infrastructure/configuration/env.ts       # Tipagem dos bindings
+└── presentation/
+    ├── middlewares/proxy-authentication.ts    # Validação do Bearer token
+    └── routes/
+        ├── health.ts                         # Resposta pública de saúde
+        └── router.ts                         # Despacho HTTP, auth e fallback 404
 tests/
 └── unit/worker.test.ts                       # Testes de inicialização e respostas
 ```
 
 `vitest.config.ts`, `wrangler.jsonc` e `tsconfig.json` configuram os ambientes de teste, execução e compilação de tipos.
 
-## Secrets futuros
+## Secrets
 
-As credenciais ainda não são usadas por esta etapa. Nunca versione valores reais. Para desenvolvimento local, copie `.dev.vars.example` para `.dev.vars` e preencha os valores somente na cópia local, que é ignorada pelo Git.
+`PROXY_API_KEY` é necessário para qualquer rota diferente de `/health`. Se não estiver configurado, o Worker nega essas chamadas com HTTP 503; um token ausente ou inválido recebe HTTP 401. O token deve ser enviado no cabeçalho `Authorization: Bearer <chave>`. A comparação é feita sobre hashes de tamanho fixo para evitar comparação direta de strings. `OPENCODE_API_KEY` permanece reservado para uma futura integração e ainda não é utilizado.
+
+Nunca versione valores reais. Para desenvolvimento local, copie `.dev.vars.example` para `.dev.vars` e preencha os valores somente na cópia local, que é ignorada pelo Git.
 
 Em implantação, cadastre os valores como secrets do Worker:
 
