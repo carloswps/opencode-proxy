@@ -1,5 +1,10 @@
 import type { Env } from "../../infrastructure/configuration/env";
 import { authenticateProxyRequest } from "../middlewares/proxy-authentication";
+import {
+  createGoChatCompletion,
+  createGoResponse,
+  fetchGoModels,
+} from "../../application/services/opencode-go-service";
 import { handleHealth } from "./health";
 
 export async function routeRequest(request: Request, env: Env): Promise<Response> {
@@ -12,6 +17,18 @@ export async function routeRequest(request: Request, env: Env): Promise<Response
   const authenticationError = await authenticateProxyRequest(request, env);
   if (authenticationError) {
     return authenticationError;
+  }
+
+  if (request.method === "GET" && pathname === "/v1/models") {
+    return fetchGoModels(env);
+  }
+
+  if (request.method === "POST" && pathname === "/v1/chat/completions") {
+    return createGoChatCompletion(request, env);
+  }
+
+  if (request.method === "POST" && pathname === "/v1/responses") {
+    return createGoResponse(request, env);
   }
 
   return Response.json(

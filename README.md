@@ -1,6 +1,6 @@
 # OpenCode Go Gateway
 
-Gateway HTTP pessoal, implementado em TypeScript e executado exclusivamente no Cloudflare Workers. `GET /health` permanece público; outras rotas exigem autenticação `Authorization: Bearer <PROXY_API_KEY>`. Ainda não há integração com OpenCode Go, roteamento de modelos ou protocolos de LLM.
+Gateway HTTP pessoal, implementado em TypeScript e executado exclusivamente no Cloudflare Workers. `GET /health` permanece público; `/v1/models`, `/v1/chat/completions` e `/v1/responses` exigem autenticação `Authorization: Bearer <PROXY_API_KEY>` e são encaminhados ao OpenCode Go.
 
 ## Tecnologias
 
@@ -34,7 +34,19 @@ Por padrão, Wrangler disponibiliza o Worker em `http://localhost:8787`. Teste o
 curl.exe http://localhost:8787/health
 ```
 
-Deve retornar HTTP 200 e JSON com `success: true` e `data.status: "ok"`. Rotas não implementadas retornam HTTP 404 com o mesmo formato envelope.
+Deve retornar HTTP 200 e JSON com `success: true` e `data.status: "ok"`. Rotas protegidas exigem `Authorization: Bearer <PROXY_API_KEY>`; as rotas ainda não implementadas retornam HTTP 404 com o envelope JSON padrão.
+
+## OpenCode Go
+
+Configure `OPENCODE_API_KEY` e `PROXY_API_KEY` como Worker secrets (ou localmente em `.dev.vars`). O gateway fornece:
+
+- `GET /v1/models`: consulta o catálogo Go atual em `https://opencode.ai/inference/go/v1/models` e repassa a resposta do provedor. A lista é obtida em cada chamada, sem cache local.
+- `POST /v1/chat/completions`: encaminha o corpo OpenAI Chat Completions para `https://opencode.ai/inference/go/openai/v1/chat/completions`.
+- `POST /v1/responses`: encaminha o corpo OpenAI Responses para `https://opencode.ai/inference/go/openai/v1/responses`.
+
+O cliente deve enviar `x-opencode-session` com um ID estável por conversa nos dois endpoints de inferência; respostas em streaming são transmitidas sem buffering.
+
+Ambos os endpoints exigem o Bearer de entrada do gateway. A credencial do provedor é substituída pelo secret `OPENCODE_API_KEY`, nunca repassada ao cliente. O Worker usa `User-Agent: opencode-local-proxy/0.1.0` ao chamar o provedor.
 
 ## Testes e verificação de tipos
 
@@ -50,7 +62,10 @@ Os testes rodam localmente no runtime compatível com Cloudflare Workers, sem de
 ```text
 src/
 ├── index.ts                                  # Entrada do Worker
-├── infrastructure/configuration/env.ts       # Tipagem dos bindings
+├── application/services/opencode-go-service.ts # Casos de uso de modelos e chat
+├── infrastructure/
+│   ├── configuration/env.ts                   # Tipagem dos bindings
+│   └── providers/opencode-go.ts               # Transporte HTTP para o Go
 └── presentation/
     ├── middlewares/proxy-authentication.ts    # Validação do Bearer token
     └── routes/
