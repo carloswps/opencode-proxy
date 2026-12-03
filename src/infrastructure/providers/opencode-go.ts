@@ -1,6 +1,12 @@
 const OPENCODE_GO_BASE_URL = "https://opencode.ai/inference/go";
 const GATEWAY_USER_AGENT = "opencode-local-proxy/0.1.0";
-const FORWARDED_REQUEST_HEADERS = ["accept", "content-type", "x-opencode-session"] as const;
+const FORWARDED_REQUEST_HEADERS = [
+  "accept",
+  "anthropic-beta",
+  "anthropic-version",
+  "content-type",
+  "x-opencode-session",
+] as const;
 const FORWARDED_RESPONSE_HEADERS = [
   "cache-control",
   "content-type",
@@ -8,13 +14,32 @@ const FORWARDED_RESPONSE_HEADERS = [
   "x-request-id",
 ] as const;
 
-type GoEndpoint = "models" | "chat-completions" | "responses";
+type GoEndpoint =
+  | "models"
+  | "chat-completions"
+  | "responses"
+  | "messages"
+  | "embeddings"
+  | "decisions"
+  | "systemone"
+  | { type: "gemini"; model: string; action: "generateContent" | "streamGenerateContent" };
 
 function upstreamUrl(endpoint: GoEndpoint): URL {
-  const paths: Record<GoEndpoint, string> = {
+  if (typeof endpoint === "object") {
+    const model = encodeURIComponent(endpoint.model);
+    return new URL(
+      `${OPENCODE_GO_BASE_URL}/google/v1beta/models/${model}:${endpoint.action}`,
+    );
+  }
+
+  const paths: Record<Exclude<GoEndpoint, { type: "gemini" }>, string> = {
     models: "/v1/models",
     "chat-completions": "/openai/v1/chat/completions",
     responses: "/openai/v1/responses",
+    messages: "/anthropic/v1/messages",
+    embeddings: "/openai/v1/embeddings",
+    decisions: "/openai/v1/decisions",
+    systemone: "/systemone/v1/systemone",
   };
   const path = paths[endpoint];
   return new URL(`${OPENCODE_GO_BASE_URL}${path}`);
@@ -64,6 +89,14 @@ export async function forwardToOpenCodeGo(
     init.body = request.body;
   }
 
-  const upstream = await fetch(upstreamUrl(endpoint), init);
+  const url = upstreamUrl(endpoint);
+  if (typeof endpoint === "object") {
+    const requestedFormat = new URL(request.url).searchParams.get("alt");
+    if (requestedFormat === "sse") {
+      url.searchParams.set("alt", requestedFormat);
+    }
+  }
+
+  const upstream = await fetch(url, init);
   return createDownstreamResponse(upstream);
 }

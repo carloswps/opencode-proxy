@@ -1,6 +1,6 @@
 # OpenCode Go Gateway
 
-Gateway HTTP pessoal, implementado em TypeScript e executado exclusivamente no Cloudflare Workers. `GET /health` permanece público; `/v1/models`, `/v1/chat/completions` e `/v1/responses` exigem autenticação `Authorization: Bearer <PROXY_API_KEY>` e são encaminhados ao OpenCode Go.
+Gateway HTTP pessoal, implementado em TypeScript e executado exclusivamente no Cloudflare Workers. `GET /health` permanece público; os endpoints de catálogo e inferência exigem autenticação `Authorization: Bearer <PROXY_API_KEY>` e são encaminhados ao OpenCode Go.
 
 ## Tecnologias
 
@@ -44,7 +44,15 @@ Configure `OPENCODE_API_KEY` e `PROXY_API_KEY` como Worker secrets (ou localment
 - `POST /v1/chat/completions`: encaminha o corpo OpenAI Chat Completions para `https://opencode.ai/inference/go/openai/v1/chat/completions`.
 - `POST /v1/responses`: encaminha o corpo OpenAI Responses para `https://opencode.ai/inference/go/openai/v1/responses`.
 
-O cliente deve enviar `x-opencode-session` com um ID estável por conversa nos dois endpoints de inferência; respostas em streaming são transmitidas sem buffering.
+- `POST /v1/messages`: encaminha o formato Anthropic Messages para `https://opencode.ai/inference/go/anthropic/v1/messages`, preservando `anthropic-version` e `anthropic-beta` quando enviados.
+- `POST /v1beta/models/{model}:generateContent` e `POST /v1beta/models/{model}:streamGenerateContent`: encaminham os formatos Gemini para o endpoint Go do modelo correspondente. `?alt=sse` é preservado para streaming.
+- `POST /v1/embeddings`: encaminha embeddings OpenAI.
+- `POST /v1/decisions`: encaminha o formato OpenAI Decisions.
+- `POST /v1/systemone`: encaminha o formato System One.
+
+O catálogo Go pode incluir modelos de decisão e embeddings; a disponibilidade e cobrança desses modelos seguem as regras da assinatura e do modelo na Console.
+
+O cliente deve enviar `x-opencode-session` com um ID estável por conversa nos endpoints de inferência; respostas em streaming são transmitidas sem buffering.
 
 Ambos os endpoints exigem o Bearer de entrada do gateway. A credencial do provedor é substituída pelo secret `OPENCODE_API_KEY`, nunca repassada ao cliente. O Worker usa `User-Agent: opencode-local-proxy/0.1.0` ao chamar o provedor.
 

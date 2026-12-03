@@ -194,6 +194,106 @@ describe("Worker", () => {
     expect(await new Response(init?.body).text()).toBe(payload);
   });
 
+  it("forwards Anthropic Messages requests, version headers, and session IDs", async () => {
+    const upstreamResponse = new Response(JSON.stringify({ id: "msg_123", content: [] }), {
+      headers: { "content-type": "application/json" },
+    });
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => upstreamResponse);
+    globalThis.fetch = fetchMock;
+    const payload = JSON.stringify({ model: "model-a", max_tokens: 32, messages: [] });
+
+    const response = await worker.fetch(
+      new Request("https://gateway.example/v1/messages", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer test-proxy-key",
+          "content-type": "application/json",
+          "anthropic-version": "2023-06-01",
+          "x-opencode-session": "session-messages-1",
+        },
+        body: payload,
+      }),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ id: "msg_123", content: [] });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe("https://opencode.ai/inference/go/anthropic/v1/messages");
+    const headers = new Headers(init?.headers);
+    expect(headers.get("anthropic-version")).toBe("2023-06-01");
+    expect(headers.get("x-opencode-session")).toBe("session-messages-1");
+    expect(await new Response(init?.body).text()).toBe(payload);
+  });
+
+  it("forwards Gemini generateContent calls to the selected Go model", async () => {
+    const upstreamResponse = new Response(JSON.stringify({ candidates: [] }), {
+      headers: { "content-type": "application/json" },
+    });
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => upstreamResponse);
+    globalThis.fetch = fetchMock;
+    const payload = JSON.stringify({ contents: [{ parts: [{ text: "hi" }] }] });
+
+    const response = await worker.fetch(
+      new Request("https://gateway.example/v1beta/models/gemini-4-argon:generateContent", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer test-proxy-key",
+          "content-type": "application/json",
+          "x-opencode-session": "session-gemini-1",
+        },
+        body: payload,
+      }),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ candidates: [] });
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(String(url)).toBe("https://opencode.ai/inference/go/google/v1beta/models/gemini-4-argon:generateContent");
+    expect(new Headers(init?.headers).get("x-opencode-session")).toBe("session-gemini-1");
+    expect(await new Response(init?.body).text()).toBe(payload);
+  });
+
+  it("rejects a Gemini route with an unsupported method", async () => {
+    const response = await worker.fetch(
+      new Request("https://gateway.example/v1beta/models/gemini-4-argon:generateContent", {
+        headers: { authorization: "Bearer test-proxy-key" },
+      }),
+      env,
+    );
+
+    expect(response.status).toBe(404);
+  });
+
+  it.each([
+    ["embeddings", "/v1/embeddings", "/openai/v1/embeddings"],
+    ["decisions", "/v1/decisions", "/openai/v1/decisions"],
+    ["systemone", "/v1/systemone", "/systemone/v1/systemone"],
+  ])("forwards %s requests to their Go API endpoints", async (_name, route, upstreamPath) => {
+    const upstreamResponse = new Response(JSON.stringify({ ok: true }), {
+      headers: { "content-type": "application/json" },
+    });
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => upstreamResponse);
+    globalThis.fetch = fetchMock;
+
+    const response = await worker.fetch(
+      new Request(`https://gateway.example${route}`, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer test-proxy-key",
+          "content-type": "application/json",
+          "x-opencode-session": "session-capabilities-1",
+        },
+        body: JSON.stringify({ model: "model-a", input: "test" }),
+      }),
+      env,
+    );
+
+    expect(response.status).toBe(200);
+    expect(String(fetchMock.mock.calls[0]![0])).toBe(`https://opencode.ai/inference/go${upstreamPath}`);
+  });
+
   it("does not leak upstream error details when OpenCode Go is unreachable", async () => {
     globalThis.fetch = vi.fn(async () => {
       throw new Error("sensitive upstream detail");
