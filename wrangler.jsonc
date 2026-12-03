@@ -2,5 +2,8 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "opencode-local-proxy",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-03"
+  "compatibility_date": "2026-12-03",
+  "observability": {
+    "enabled": true
+  }
 }

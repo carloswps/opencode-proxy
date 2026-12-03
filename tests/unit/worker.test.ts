@@ -113,23 +113,41 @@ describe("Worker", () => {
     expect(new Headers(init?.headers).get("authorization")).toBe("Bearer test-opencode-key");
   });
 
-  it("requires a Go session ID for OpenAI chat completion requests", async () => {
-    const response = await worker.fetch(
+  it("synthesizes a stable session ID when the client does not send one", async () => {
+    const fetchMock = vi.fn(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response(JSON.stringify({ ok: true }), {
+          headers: { "content-type": "application/json" },
+        }),
+    );
+    globalThis.fetch = fetchMock;
+
+    const createRequest = () =>
       new Request("https://gateway.example/v1/chat/completions", {
         method: "POST",
         headers: {
           authorization: "Bearer test-proxy-key",
           "content-type": "application/json",
+          "user-agent": "ide-client/1.0",
         },
         body: JSON.stringify({ model: "model-a", messages: [] }),
-      }),
-      env,
-    );
+      });
 
-    expect(response.status).toBe(400);
-    await expect(response.json()).resolves.toMatchObject({
-      error: { code: "SESSION_ID_REQUIRED" },
-    });
+    const first = await worker.fetch(createRequest(), env);
+    const second = await worker.fetch(createRequest(), env);
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(200);
+
+    const firstSession = new Headers(
+      fetchMock.mock.calls[0]![1]?.headers,
+    ).get("x-opencode-session");
+    const secondSession = new Headers(
+      fetchMock.mock.calls[1]![1]?.headers,
+    ).get("x-opencode-session");
+
+    expect(firstSession).toMatch(/^gw_[a-f0-9]{32}$/);
+    expect(secondSession).toBe(firstSession);
   });
 
   it("forwards OpenAI chat completion payloads and x-opencode-session", async () => {
@@ -161,7 +179,7 @@ describe("Worker", () => {
     const headers = new Headers(init?.headers);
     expect(headers.get("authorization")).toBe("Bearer test-opencode-key");
     expect(headers.get("x-opencode-session")).toBe("session-123");
-    expect(headers.get("user-agent")).toBe("opencode-local-proxy/0.1.0");
+    expect(headers.get("user-agent")).toBe("opencode-local-proxy/1.0.0");
     expect(await new Response(init?.body).text()).toBe(payload);
   });
 

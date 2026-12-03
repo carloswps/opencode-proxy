@@ -1,11 +1,17 @@
 const OPENCODE_GO_BASE_URL = "https://opencode.ai/inference/go";
-const GATEWAY_USER_AGENT = "opencode-local-proxy/0.1.0";
+const GATEWAY_USER_AGENT = "opencode-local-proxy/1.0.0";
 const FORWARDED_REQUEST_HEADERS = [
   "accept",
   "anthropic-beta",
   "anthropic-version",
   "content-type",
+] as const;
+const SESSION_HEADER_CANDIDATES = [
   "x-opencode-session",
+  "x-session-id",
+  "x-conversation-id",
+  "session_id",
+  "conversation_id",
 ] as const;
 const FORWARDED_RESPONSE_HEADERS = [
   "cache-control",
@@ -22,7 +28,11 @@ type GoEndpoint =
   | "embeddings"
   | "decisions"
   | "systemone"
-  | { type: "gemini"; model: string; action: "generateContent" | "streamGenerateContent" };
+  | {
+      type: "gemini";
+      model: string;
+      action: "generateContent" | "streamGenerateContent";
+    };
 
 function upstreamUrl(endpoint: GoEndpoint): URL {
   if (typeof endpoint === "object") {
@@ -59,6 +69,29 @@ function createUpstreamHeaders(request: Request, apiKey: string): Headers {
   return headers;
 }
 
+function toHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join(
+    "",
+  );
+}
+
+async function resolveSessionId(request: Request): Promise<string> {
+  for (const name of SESSION_HEADER_CANDIDATES) {
+    const value = request.headers.get(name)?.trim();
+    if (value) return value;
+  }
+
+  const identity = [
+    request.headers.get("cf-connecting-ip") ?? "local",
+    request.headers.get("user-agent") ?? "unknown-client",
+  ].join("|");
+  const digest = new Uint8Array(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(identity)),
+  );
+
+  return `gw_${toHex(digest).slice(0, 32)}`;
+}
+
 function createDownstreamResponse(upstream: Response): Response {
   const headers = new Headers();
   for (const name of FORWARDED_RESPONSE_HEADERS) {
@@ -87,6 +120,7 @@ export async function forwardToOpenCodeGo(
 
   if (request.method !== "GET") {
     init.body = request.body;
+    headers.set("x-opencode-session", await resolveSessionId(request));
   }
 
   const url = upstreamUrl(endpoint);

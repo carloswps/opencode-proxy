@@ -1,7 +1,5 @@
+import { successResponse } from "../../shared/http/api-response";
+
 export function handleHealth(): Response {
-  return Response.json({
-    success: true,
-    data: { status: "ok" },
-    error: null,
-  });
+  return successResponse({ status: "ok" });
 }

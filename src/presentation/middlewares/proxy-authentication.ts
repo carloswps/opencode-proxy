@@ -1,25 +1,18 @@
 import type { Env } from "../../infrastructure/configuration/env";
+import { errorResponse } from "../../shared/http/api-response";
 
-function errorResponse(
-  status: number,
-  code: string,
-  message: string,
-): Response {
-  return Response.json(
-    {
-      success: false,
-      data: null,
-      error: { code, message },
-    },
-    { status },
-  );
-}
-
-function readBearerToken(request: Request): string | null {
+function readApiKey(request: Request): string | null {
   const authorization = request.headers.get("authorization");
   const match = authorization?.match(/^Bearer ([^\s]+)$/i);
+  if (match?.[1]) return match[1];
 
-  return match?.[1] ?? null;
+  const anthropicKey = request.headers.get("x-api-key")?.trim();
+  if (anthropicKey) return anthropicKey;
+
+  const googleKey = request.headers.get("x-goog-api-key")?.trim();
+  if (googleKey) return googleKey;
+
+  return null;
 }
 
 async function sha256(value: string): Promise<Uint8Array> {
@@ -53,12 +46,12 @@ export async function authenticateProxyRequest(
     );
   }
 
-  const token = readBearerToken(request);
+  const token = readApiKey(request);
   if (!token || !(await hasMatchingKey(token, env.PROXY_API_KEY))) {
     return errorResponse(
       401,
       "UNAUTHORIZED",
-      "A valid Bearer token is required",
+      "A valid Bearer token, x-api-key or x-goog-api-key is required",
     );
   }
 
