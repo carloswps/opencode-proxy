@@ -1,7 +1,3 @@
-import type { Env } from '../../infrastructure/configuration/env';
-import { readRuntimeConfig } from '../../infrastructure/configuration/runtime-config';
-import { applyCorsHeaders, handleCorsPreflight } from '../middlewares/cors';
-import { authenticateProxyRequest } from '../middlewares/proxy-authentication';
 import {
   createGoChatCompletion,
   createGoDecision,
@@ -12,19 +8,20 @@ import {
   createGoSystemOne,
   fetchGoModels,
 } from '../../application/services/opencode-go-service';
+import type { Env } from '../../infrastructure/configuration/env';
+import { readRuntimeConfig } from '../../infrastructure/configuration/runtime-config';
 import { errorResponse } from '../../shared/http/api-response';
-import { handleHealth } from './health';
-import { handleOpenApi } from './openapi';
+import { applyCorsHeaders, handleCorsPreflight } from '../middlewares/cors';
+import { authenticateProxyRequest } from '../middlewares/proxy-authentication';
+import { publicApp } from './public';
+
+const PUBLIC_PATHS = new Set(['/health', '/openapi.json', '/docs']);
 
 async function dispatch(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url);
 
-  if (request.method === 'GET' && pathname === '/health') {
-    return handleHealth();
-  }
-
-  if (request.method === 'GET' && pathname === '/openapi.json') {
-    return handleOpenApi();
+  if (request.method == 'GET' && PUBLIC_PATHS.has(pathname)) {
+    return publicApp.fetch(request, env);
   }
 
   const authenticationError = await authenticateProxyRequest(request, env);

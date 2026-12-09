@@ -98,6 +98,16 @@ const INFERENCE_PATHS = {
       responses: PROTECTED_POST_RESPONSES,
     },
   },
+  '/docs': {
+    post: {
+      summary: 'Documentação Scalar',
+      operationId: 'getDocs',
+      security: [],
+      responses: {
+        200: { description: 'Página HTML do Scalar API Reference.' },
+      },
+    },
+  },
 } as const;
 
 const GEMINI_OPERATION = {
