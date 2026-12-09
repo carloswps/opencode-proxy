@@ -100,11 +100,11 @@ O gateway fala OpenAI Chat Completions, OpenAI Responses, Anthropic Messages e G
 - Worker acessível pelo cliente. Para IDEs na mesma máquina, `npm run dev` expõe `http://localhost:8787`. Para IDEs que chamam a partir da nuvem, publique com `npm run deploy` e use `https://<worker>.<conta>.workers.dev`.
 - Modelo escolhido entre os IDs retornados por `GET /v1/models`. Exemplos atuais: `deepseek-v4.1-flash`, `deepseek-v4-pro`, `glm-5.3`, `grok-4.7`, `gpt-6-luna`, `claude-haiku-5-5`.
 
-| Cliente / tipo de API | Base URL | Credencial | Modelo |
-|---|---|---|---|
-| OpenAI-compatible (Cline, Roo Code, Continue, Proxy AI, Cursor) | `http://localhost:8787/v1` | API key = `PROXY_API_KEY` | ID do catálogo |
-| Anthropic (inclui Claude Code via `ANTHROPIC_BASE_URL`) | `http://localhost:8787` | API key = `PROXY_API_KEY` (header `x-api-key`) | ID do catálogo |
-| Gemini nativo | `http://localhost:8787` | `x-goog-api-key` = `PROXY_API_KEY` | ID do catálogo |
+| Cliente / tipo de API                                           | Base URL                   | Credencial                                     | Modelo         |
+| --------------------------------------------------------------- | -------------------------- | ---------------------------------------------- | -------------- |
+| OpenAI-compatible (Cline, Roo Code, Continue, Proxy AI, Cursor) | `http://localhost:8787/v1` | API key = `PROXY_API_KEY`                      | ID do catálogo |
+| Anthropic (inclui Claude Code via `ANTHROPIC_BASE_URL`)         | `http://localhost:8787`    | API key = `PROXY_API_KEY` (header `x-api-key`) | ID do catálogo |
+| Gemini nativo                                                   | `http://localhost:8787`    | `x-goog-api-key` = `PROXY_API_KEY`             | ID do catálogo |
 
 Exemplo de provedor customizado no `opencode.json`:
 
@@ -117,13 +117,13 @@ Exemplo de provedor customizado no `opencode.json`:
       "name": "OpenCode Go Gateway",
       "options": {
         "baseURL": "http://localhost:8787/v1",
-        "apiKey": "{env:PROXY_API_KEY}"
+        "apiKey": "{env:PROXY_API_KEY}",
       },
       "models": {
-        "deepseek-v4.1-flash": { "name": "DeepSeek V4.1 Flash" }
-      }
-    }
-  }
+        "deepseek-v4.1-flash": { "name": "DeepSeek V4.1 Flash" },
+      },
+    },
+  },
 }
 ```
 

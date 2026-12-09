@@ -1,5 +1,5 @@
-import { successResponse } from "../../shared/http/api-response";
+import { successResponse } from '../../shared/http/api-response';
 
 export function handleHealth(): Response {
-  return successResponse({ status: "ok" });
+  return successResponse({ status: 'ok' });
 }

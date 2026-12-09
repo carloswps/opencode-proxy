@@ -14,10 +14,7 @@ export interface ApiResponseInit {
   headers?: HeadersInit;
 }
 
-export function successResponse<T>(
-  data: T,
-  init?: ApiResponseInit,
-): Response {
+export function successResponse<T>(data: T, init?: ApiResponseInit): Response {
   return Response.json(
     {
       success: true,

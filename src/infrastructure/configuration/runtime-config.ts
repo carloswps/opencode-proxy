@@ -1,19 +1,17 @@
-import type { Env } from "./env";
+import type { Env } from './env';
 
 export interface RuntimeConfig {
   allowedModels: readonly string[];
   corsAllowedOrigins: readonly string[];
 }
 
-export function parseCommaSeparatedList(
-  value: string | undefined,
-): readonly string[] {
+export function parseCommaSeparatedList(value: string | undefined): readonly string[] {
   if (!value) return [];
 
   return [
     ...new Set(
       value
-        .split(",")
+        .split(',')
         .map((item) => item.trim())
         .filter((item) => item.length > 0),
     ),

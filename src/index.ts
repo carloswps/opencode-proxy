@@ -1,5 +1,5 @@
-import type { Env } from "./infrastructure/configuration/env";
-import { routeRequest } from "./presentation/routes/router";
+import type { Env } from './infrastructure/configuration/env';
+import { routeRequest } from './presentation/routes/router';
 
 const worker = {
   fetch(request: Request, env: Env): Promise<Response> {

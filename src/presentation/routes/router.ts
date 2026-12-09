@@ -1,10 +1,7 @@
-import type { Env } from "../../infrastructure/configuration/env";
-import { readRuntimeConfig } from "../../infrastructure/configuration/runtime-config";
-import {
-  applyCorsHeaders,
-  handleCorsPreflight,
-} from "../middlewares/cors";
-import { authenticateProxyRequest } from "../middlewares/proxy-authentication";
+import type { Env } from '../../infrastructure/configuration/env';
+import { readRuntimeConfig } from '../../infrastructure/configuration/runtime-config';
+import { applyCorsHeaders, handleCorsPreflight } from '../middlewares/cors';
+import { authenticateProxyRequest } from '../middlewares/proxy-authentication';
 import {
   createGoChatCompletion,
   createGoDecision,
@@ -14,19 +11,19 @@ import {
   createGoResponse,
   createGoSystemOne,
   fetchGoModels,
-} from "../../application/services/opencode-go-service";
-import { errorResponse } from "../../shared/http/api-response";
-import { handleHealth } from "./health";
-import { handleOpenApi } from "./openapi";
+} from '../../application/services/opencode-go-service';
+import { errorResponse } from '../../shared/http/api-response';
+import { handleHealth } from './health';
+import { handleOpenApi } from './openapi';
 
 async function dispatch(request: Request, env: Env): Promise<Response> {
   const { pathname } = new URL(request.url);
 
-  if (request.method === "GET" && pathname === "/health") {
+  if (request.method === 'GET' && pathname === '/health') {
     return handleHealth();
   }
 
-  if (request.method === "GET" && pathname === "/openapi.json") {
+  if (request.method === 'GET' && pathname === '/openapi.json') {
     return handleOpenApi();
   }
 
@@ -35,56 +32,53 @@ async function dispatch(request: Request, env: Env): Promise<Response> {
     return authenticationError;
   }
 
-  if (request.method === "GET" && pathname === "/v1/models") {
+  if (request.method === 'GET' && pathname === '/v1/models') {
     return fetchGoModels(env);
   }
 
-  if (request.method === "POST" && pathname === "/v1/chat/completions") {
+  if (request.method === 'POST' && pathname === '/v1/chat/completions') {
     return createGoChatCompletion(request, env);
   }
 
-  if (request.method === "POST" && pathname === "/v1/responses") {
+  if (request.method === 'POST' && pathname === '/v1/responses') {
     return createGoResponse(request, env);
   }
 
-  if (request.method === "POST" && pathname === "/v1/messages") {
+  if (request.method === 'POST' && pathname === '/v1/messages') {
     return createGoMessage(request, env);
   }
 
-  if (request.method === "POST" && pathname === "/v1/embeddings") {
+  if (request.method === 'POST' && pathname === '/v1/embeddings') {
     return createGoEmbedding(request, env);
   }
 
-  if (request.method === "POST" && pathname === "/v1/decisions") {
+  if (request.method === 'POST' && pathname === '/v1/decisions') {
     return createGoDecision(request, env);
   }
 
-  if (request.method === "POST" && pathname === "/v1/systemone") {
+  if (request.method === 'POST' && pathname === '/v1/systemone') {
     return createGoSystemOne(request, env);
   }
 
   const geminiRoute = pathname.match(
     /^\/v1beta\/models\/([^/:]+):(generateContent|streamGenerateContent)$/,
   );
-  if (request.method === "POST" && geminiRoute) {
+  if (request.method === 'POST' && geminiRoute) {
     return createGoGeminiRequest(
       request,
       env,
       decodeURIComponent(geminiRoute[1]!),
-      geminiRoute[2] as "generateContent" | "streamGenerateContent",
+      geminiRoute[2] as 'generateContent' | 'streamGenerateContent',
     );
   }
 
-  return errorResponse(404, "NOT_FOUND", "Route not found");
+  return errorResponse(404, 'NOT_FOUND', 'Route not found');
 }
 
-export async function routeRequest(
-  request: Request,
-  env: Env,
-): Promise<Response> {
+export async function routeRequest(request: Request, env: Env): Promise<Response> {
   const config = readRuntimeConfig(env);
 
-  if (request.method === "OPTIONS") {
+  if (request.method === 'OPTIONS') {
     return handleCorsPreflight(request, config);
   }
 

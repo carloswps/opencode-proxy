@@ -1,15 +1,15 @@
-import type { Env } from "../../infrastructure/configuration/env";
-import { errorResponse } from "../../shared/http/api-response";
+import type { Env } from '../../infrastructure/configuration/env';
+import { errorResponse } from '../../shared/http/api-response';
 
 function readApiKey(request: Request): string | null {
-  const authorization = request.headers.get("authorization");
+  const authorization = request.headers.get('authorization');
   const match = authorization?.match(/^Bearer ([^\s]+)$/i);
   if (match?.[1]) return match[1];
 
-  const anthropicKey = request.headers.get("x-api-key")?.trim();
+  const anthropicKey = request.headers.get('x-api-key')?.trim();
   if (anthropicKey) return anthropicKey;
 
-  const googleKey = request.headers.get("x-goog-api-key")?.trim();
+  const googleKey = request.headers.get('x-goog-api-key')?.trim();
   if (googleKey) return googleKey;
 
   return null;
@@ -17,14 +17,11 @@ function readApiKey(request: Request): string | null {
 
 async function sha256(value: string): Promise<Uint8Array> {
   const bytes = new TextEncoder().encode(value);
-  return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 }
 
 async function hasMatchingKey(provided: string, expected: string): Promise<boolean> {
-  const [providedDigest, expectedDigest] = await Promise.all([
-    sha256(provided),
-    sha256(expected),
-  ]);
+  const [providedDigest, expectedDigest] = await Promise.all([sha256(provided), sha256(expected)]);
 
   let difference = 0;
   for (let index = 0; index < providedDigest.length; index += 1) {
@@ -41,8 +38,8 @@ export async function authenticateProxyRequest(
   if (!env.PROXY_API_KEY) {
     return errorResponse(
       503,
-      "AUTHENTICATION_NOT_CONFIGURED",
-      "Proxy authentication is not configured",
+      'AUTHENTICATION_NOT_CONFIGURED',
+      'Proxy authentication is not configured',
     );
   }
 
@@ -50,8 +47,8 @@ export async function authenticateProxyRequest(
   if (!token || !(await hasMatchingKey(token, env.PROXY_API_KEY))) {
     return errorResponse(
       401,
-      "UNAUTHORIZED",
-      "A valid Bearer token, x-api-key or x-goog-api-key is required",
+      'UNAUTHORIZED',
+      'A valid Bearer token, x-api-key or x-goog-api-key is required',
     );
   }
 
