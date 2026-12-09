@@ -99,7 +99,7 @@ const INFERENCE_PATHS = {
     },
   },
   '/docs': {
-    post: {
+    get: {
       summary: 'Documentação Scalar',
       operationId: 'getDocs',
       security: [],

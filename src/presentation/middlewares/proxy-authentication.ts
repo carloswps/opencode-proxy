@@ -1,7 +1,7 @@
 import type { Env } from '../../infrastructure/configuration/env';
 import { errorResponse } from '../../shared/http/api-response';
 
-function readApiKey(request: Request): string | null {
+export function readApiKey(request: Request): string | null {
   const authorization = request.headers.get('authorization');
   const match = authorization?.match(/^Bearer ([^\s]+)$/i);
   if (match?.[1]) return match[1];
@@ -20,7 +20,7 @@ async function sha256(value: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
 }
 
-async function hasMatchingKey(provided: string, expected: string): Promise<boolean> {
+export async function hasMatchingKey(provided: string, expected: string): Promise<boolean> {
   const [providedDigest, expectedDigest] = await Promise.all([sha256(provided), sha256(expected)]);
 
   let difference = 0;
