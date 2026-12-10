@@ -108,6 +108,17 @@ const INFERENCE_PATHS = {
       },
     },
   },
+  '/ready': {
+    get: {
+      summary: 'Readiness com ping no upstream',
+      operationId: 'getReadiness',
+      responses: {
+        200: { description: 'Gateway pronto.' },
+        401: { $ref: '#/components/responses/Unauthorized' },
+        503: { $ref: '#/components/responses/Unavailable' },
+      },
+    },
+  },
 } as const;
 
 const GEMINI_OPERATION = {

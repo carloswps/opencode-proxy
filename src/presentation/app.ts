@@ -13,6 +13,7 @@ import { Env } from '../infrastructure/configuration/env';
 import { errorResponse } from '../shared/http/api-response';
 import { authMiddleware } from './middlewares/hono-auth';
 import { corsMiddleware } from './middlewares/hono-cors';
+import { handleReadiness } from './routes/health';
 import { publicApp } from './routes/public';
 
 export const app = new Hono<{ Bindings: Env }>();
@@ -28,6 +29,7 @@ app.post('/v1/messages', (c) => createGoMessage(c.req.raw, c.env));
 app.post('/v1/embeddings', (c) => createGoEmbedding(c.req.raw, c.env));
 app.post('/v1/decisions', (c) => createGoDecision(c.req.raw, c.env));
 app.post('/v1/systemone', (c) => createGoSystemOne(c.req.raw, c.env));
+app.get('/ready', (c) => handleReadiness(c.env));
 
 app.post('/v1beta/models/:model::action', (c) => {
   const model = c.req.param('model');
