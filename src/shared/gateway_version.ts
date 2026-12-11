@@ -1,6 +1,4 @@
-import { createRequire } from 'node:module';
+import packageJson from '../../package.json';
 
-const require = createRequire(import.meta.url);
-const pkg = require('../../package.json') as { version?: string };
-
-export const GATEWAY_VERSION = process.env.GATEWAY_VERSION || pkg.version || '0.0.0';
+export const GATEWAY_VERSION: string =
+  typeof packageJson.version === 'string' ? packageJson.version : '0.0.0';
