@@ -1,6 +1,6 @@
 {
   "name": "opencode-local-proxy",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "A personal Cloudflare Workers gateway foundation for OpenCode Go models.",
   "scripts": {
